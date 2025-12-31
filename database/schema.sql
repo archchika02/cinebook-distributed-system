@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS movies (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS seats (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    movie_id INT NOT NULL,
+    seat_number VARCHAR(10) NOT NULL,
+    status ENUM('AVAILABLE','HELD','BOOKED') DEFAULT 'AVAILABLE',
+    hold_expires_at DATETIME NULL,
+    FOREIGN KEY (movie_id) REFERENCES movies(id)
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    seat_id INT NOT NULL,
+    user_id INT NOT NULL,
+    status ENUM('HELD','CONFIRMED','CANCELLED'),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (seat_id) REFERENCES seats(id)
+);
