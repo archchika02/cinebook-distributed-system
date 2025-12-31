@@ -134,8 +134,7 @@ http://localhost:3002/health
 Make sure NGINX is installed and configured.
 
 cd C:\nginx\nginx
-nginx.exe
-
+.\nginx.exe
 
 Verify NGINX is running:
 
