@@ -34,23 +34,15 @@ const Signup = () => {
     setLoading(true);
 
     try {
-      // Simulate API call for signup
-      const response = await new Promise(resolve => 
-        setTimeout(() => resolve({ 
-          data: { 
-            token: 'mock-jwt-token-here',
-            user: {
-              id: Date.now(),
-              name: formData.name,
-              email: formData.email,
-              role: formData.role,
-              phone: formData.phone
-            }
-          }
-        }), 1500)
-      );
-
-      login(response.data.token);
+      // REAL API CALL to auth-service
+      const result = await register({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        phone: formData.phone,
+        role: formData.role
+      });
+      
       toast.success('Account created successfully!');
       
       // Redirect based on role
@@ -60,7 +52,8 @@ const Signup = () => {
         navigate('/shows');
       }
     } catch (error) {
-      toast.error('Signup failed. Please try again.');
+      // Error is already shown by axios interceptor
+      console.error('Signup error:', error);
     } finally {
       setLoading(false);
     }

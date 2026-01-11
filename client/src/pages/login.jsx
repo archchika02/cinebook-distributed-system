@@ -14,53 +14,29 @@ const Login = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
+    const handleSubmit = async (e) => {
+      e.preventDefault();
+      setLoading(true);
 
-    try {
-      // Simulate API call
-      const response = await new Promise(resolve => 
-        setTimeout(() => resolve({ 
-          data: { 
-            token: 'mock-jwt-token-here',
-            user: {
-              id: 1,
-              name: formData.email.split('@')[0],
-              email: formData.email,
-              role: formData.role
-            }
-          }
-        }), 1000)
-      );
-
-      login(response.data.token);
-      toast.success('Login successful!');
-      
-      if (formData.role === 'admin') {
-        navigate('/admin');
-      } else {
-        navigate('/shows');
+      try {
+        // REAL API CALL to auth-service
+        const result = await login(formData.email, formData.password, formData.role);
+        
+        toast.success('Login successful!');
+        
+        // Redirect based on role
+        if (formData.role === 'admin') {
+          navigate('/admin');
+        } else {
+          navigate('/shows');
+        }
+      } catch (error) {
+        // Error is already shown by axios interceptor
+        console.error('Login error:', error);
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      toast.error('Login failed. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const demoCredentials = [
-    { role: 'customer', email: 'customer@cinebook.com', password: 'password123' },
-    { role: 'admin', email: 'admin@cinebook.com', password: 'admin123' }
-  ];
-
-  const fillDemoCredentials = (cred) => {
-    setFormData({
-      email: cred.email,
-      password: cred.password,
-      role: cred.role
-    });
-  };
+    };
 
   return (
     <div className="container py-5">

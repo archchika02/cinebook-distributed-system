@@ -1,4 +1,5 @@
 import { createContext, useState, useContext, useEffect } from 'react';
+import { authEndpoints } from '../services/api.js';
 
 const AuthContext = createContext(null);
 
@@ -7,37 +8,63 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    checkAuth();
+  }, []);
+
+  const checkAuth = async () => {
     const token = localStorage.getItem('token');
-    const userData = localStorage.getItem('user');
+    const storedUser = localStorage.getItem('user');
     
-    if (token && userData) {
+    if (token && storedUser) {
       try {
-        const parsedUser = JSON.parse(userData);
-        setUser(parsedUser);
+        // Verify token by getting fresh profile
+        const response = await authEndpoints.getProfile();
+        setUser(response.data);
       } catch (error) {
+        // Token invalid, clear storage
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+        setUser(null);
       }
     }
     setLoading(false);
-  }, []);
-
-  const login = (token, userData) => {
-    localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(userData));
-    setUser(userData);
   };
 
-  const register = (token, userData) => {
-    localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(userData));
-    setUser(userData);
+  const login = async (email, password, role) => {
+    try {
+      const response = await authEndpoints.login(email, password, role);
+      const { user: userData, token } = response.data;
+      
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(userData));
+      setUser(userData);
+      
+      return { success: true, user: userData };
+    } catch (error) {
+      throw error;
+    }
+  };
+
+  const register = async (userData) => {
+    try {
+      const response = await authEndpoints.register(userData);
+      const { user: userData, token } = response.data;
+      
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(userData));
+      setUser(userData);
+      
+      return { success: true, user: userData };
+    } catch (error) {
+      throw error;
+    }
   };
 
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);
+    window.location.href = '/login';
   };
 
   return (
