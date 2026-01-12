@@ -1,38 +1,27 @@
+// src/app.js
 import express from 'express';
 import cors from 'cors';
 import authRoutes from './modules/auth/auth.routes.js';
-import userRoutes from './modules/user/user.routes.js';
-import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 
 const app = express();
 
-// CORS configuration - IMPORTANT!
-app.use(cors({
-  origin: 'http://localhost:3000', // Your frontend URL
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
-}));
-
 // Middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(cors({
+  origin: 'http://localhost:3000',
+  credentials: true,
+}));
+app.use(express.json()); // important to parse JSON body
 
 // Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/users', userRoutes);
+app.use('/auth', authRoutes); // <-- Mount auth routes
 
-// Health check
-app.get('/health', (req, res) => {
-  res.json({ 
-    service: 'auth-service', 
-    status: 'UP',
-    timestamp: new Date().toISOString()
+// Global error handler
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({
+    success: false,
+    message: err.message || 'Server Error',
   });
 });
-
-// Error handling
-app.use(notFoundHandler);
-app.use(errorHandler);
 
 export default app;

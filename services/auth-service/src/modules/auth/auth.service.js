@@ -19,7 +19,7 @@ export const authService = {
       email: userData.email,
       password_hash: hashedPassword,
       phone: userData.phone,
-      role: userData.role || 'CUSTOMER'
+      role: 'CUSTOMER'
     });
 
     // Get created user (without password)

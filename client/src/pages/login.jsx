@@ -120,28 +120,6 @@ const Login = () => {
                     </button>
                   </div>
                 </div>
-
-                {/* Demo Credentials */}
-                <div className="alert alert-info mb-4">
-                  <h6 className="alert-heading">
-                    <i className="bi bi-info-circle me-2"></i>
-                    Quick Demo
-                  </h6>
-                  <div className="small">
-                    {demoCredentials.map((cred, index) => (
-                      <button
-                        key={index}
-                        type="button"
-                        onClick={() => fillDemoCredentials(cred)}
-                        className="btn btn-sm btn-outline-info w-100 text-start mb-1"
-                      >
-                        <i className="bi bi-person-badge me-2"></i>
-                        <strong>{cred.role}:</strong> {cred.email} / {cred.password}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 <button
                   type="submit"
                   disabled={loading}

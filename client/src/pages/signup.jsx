@@ -15,44 +15,38 @@ const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { register } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Validation
+
     if (formData.password !== formData.confirmPassword) {
       toast.error('Passwords do not match');
       return;
     }
-    
+
     if (formData.password.length < 6) {
       toast.error('Password must be at least 6 characters');
       return;
     }
-    
+
     setLoading(true);
 
     try {
-      // REAL API CALL to auth-service
-      const result = await register({
+      await register({
         name: formData.name,
         email: formData.email,
         password: formData.password,
         phone: formData.phone,
         role: formData.role
       });
-      
+
       toast.success('Account created successfully!');
-      
-      // Redirect based on role
-      if (formData.role === 'admin') {
-        navigate('/admin');
-      } else {
-        navigate('/shows');
-      }
+
+      if (formData.role === 'admin') navigate('/admin');
+      else navigate('/shows');
     } catch (error) {
-      // Error is already shown by axios interceptor
+      toast.error(error.response?.data?.message || 'Signup failed');
       console.error('Signup error:', error);
     } finally {
       setLoading(false);
@@ -62,23 +56,60 @@ const Signup = () => {
   return (
     <div className="container py-5">
       <div className="row justify-content-center">
-        <div className="col-md-8 col-lg-6">
+        <div className="col-md-6 col-lg-5">
           <div className="text-center mb-5">
             <h1 className="fw-bold text-primary mb-2">
               <i className="bi bi-camera-reels me-2"></i>
-              Create Account
+              CineBook
             </h1>
-            <p className="text-muted">Join CineBook's distributed movie booking system</p>
+            <p className="text-muted">Distributed Movie Booking System</p>
           </div>
 
           <div className="card shadow-lg">
-            <div className="card-body p-4 p-md-5">
+            <div className="card-body p-5">
+              <h3 className="card-title text-center mb-4">
+                <i className="bi bi-person-plus me-2"></i>
+                Create Account
+              </h3>
+
               <form onSubmit={handleSubmit}>
-                <div className="mb-4">
-                  <label className="form-label fw-bold">
-                    <i className="bi bi-person-badge me-2"></i>
-                    Account Type
-                  </label>
+                <div className="mb-3">
+                  <label className="form-label fw-bold">Full Name</label>
+                  <input
+                    type="text"
+                    placeholder="Your Name"
+                    value={formData.name}
+                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                    required
+                    className="form-control form-control-lg"
+                  />
+                </div>
+
+                <div className="mb-3">
+                  <label className="form-label fw-bold">Email</label>
+                  <input
+                    type="email"
+                    placeholder="you@gmail.com"
+                    value={formData.email}
+                    onChange={e => setFormData({ ...formData, email: e.target.value })}
+                    required
+                    className="form-control form-control-lg"
+                  />
+                </div>
+
+                <div className="mb-3">
+                  <label className="form-label fw-bold">Phone</label>
+                  <input
+                    type="tel"
+                    placeholder="0123456789"
+                    value={formData.phone}
+                    onChange={e => setFormData({ ...formData, phone: e.target.value })}
+                    className="form-control form-control-lg"
+                  />
+                </div>
+
+                <div className="mb-3">
+                  <label className="form-label fw-bold">Login As</label>
                   <div className="btn-group w-100" role="group">
                     <button
                       type="button"
@@ -99,117 +130,33 @@ const Signup = () => {
                   </div>
                 </div>
 
-                <div className="row g-3 mb-3">
-                  <div className="col-md-6">
-                    <label htmlFor="name" className="form-label">
-                      <i className="bi bi-person me-1"></i>
-                      Full Name
-                    </label>
-                    <input
-                      id="name"
-                      type="text"
-                      required
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="form-control"
-                      placeholder="John Doe"
-                    />
-                  </div>
-                  
-                  <div className="col-md-6">
-                    <label htmlFor="email" className="form-label">
-                      <i className="bi bi-envelope me-1"></i>
-                      Email Address
-                    </label>
-                    <input
-                      id="email"
-                      type="email"
-                      required
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="form-control"
-                      placeholder="you@example.com"
-                    />
-                  </div>
-                </div>
-
                 <div className="mb-3">
-                  <label htmlFor="phone" className="form-label">
-                    <i className="bi bi-phone me-1"></i>
-                    Phone Number
-                  </label>
-                  <input
-                    id="phone"
-                    type="tel"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="form-control"
-                    placeholder="+91 9876543210"
-                  />
-                </div>
-
-                <div className="row g-3 mb-3">
-                  <div className="col-md-6">
-                    <label htmlFor="password" className="form-label">
-                      <i className="bi bi-key me-1"></i>
-                      Password
-                    </label>
-                    <div className="input-group">
-                      <input
-                        id="password"
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        value={formData.password}
-                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                        className="form-control"
-                        placeholder="••••••••"
-                        minLength="6"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="btn btn-outline-secondary"
-                      >
-                        <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
-                      </button>
-                    </div>
-                    <div className="form-text">Minimum 6 characters</div>
-                  </div>
-                  
-                  <div className="col-md-6">
-                    <label htmlFor="confirmPassword" className="form-label">
-                      <i className="bi bi-key-fill me-1"></i>
-                      Confirm Password
-                    </label>
+                  <label className="form-label fw-bold">Password</label>
+                  <div className="input-group">
                     <input
-                      id="confirmPassword"
                       type={showPassword ? 'text' : 'password'}
-                      required
-                      value={formData.confirmPassword}
-                      onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                      className="form-control"
                       placeholder="••••••••"
+                      value={formData.password}
+                      onChange={e => setFormData({ ...formData, password: e.target.value })}
+                      required
+                      className="form-control form-control-lg"
                     />
                   </div>
                 </div>
 
-                <div className="form-check mb-4">
+                <div className="mb-4">
+                  <label className="form-label fw-bold">Confirm Password</label>
                   <input
-                    className="form-check-input"
-                    type="checkbox"
-                    id="terms"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="••••••••"
+                    value={formData.confirmPassword}
+                    onChange={e => setFormData({ ...formData, confirmPassword: e.target.value })}
                     required
+                    className="form-control form-control-lg"
                   />
-                  <label className="form-check-label small" htmlFor="terms">
-                    I agree to the <a href="#" className="text-primary">Terms of Service</a> and <a href="#" className="text-primary">Privacy Policy</a>
-                  </label>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn btn-primary btn-lg w-100 py-3 mb-3"
-                >
+                <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-100 py-3">
                   {loading ? (
                     <>
                       <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
@@ -222,31 +169,19 @@ const Signup = () => {
                     </>
                   )}
                 </button>
-
-                <div className="text-center mt-4">
-                  <p className="text-muted mb-0">
-                    Already have an account?{' '}
-                    <Link to="/login" className="text-primary fw-bold">
-                      Sign In
-                    </Link>
-                  </p>
-                </div>
               </form>
 
-              {/* Demo Accounts Info */}
-              <div className="alert alert-info mt-4">
-                <h6 className="alert-heading">
-                  <i className="bi bi-info-circle me-2"></i>
-                  Demo Accounts
-                </h6>
-                <div className="small">
-                  <div className="mb-1">
-                    <strong>Customer:</strong> customer@cinebook.com / password123
-                  </div>
-                  <div>
-                    <strong>Admin:</strong> admin@cinebook.com / admin123
-                  </div>
-                </div>
+              <div className="text-center mt-4">
+                <p className="text-muted mb-0">
+                  Already have an account?{' '}
+                  <Link to="/login" className="text-primary fw-bold">
+                    Sign In
+                  </Link>
+                </p>
+                <p className="text-muted small mt-2">
+                  <i className="bi bi-cpu me-1"></i>
+                  Distributed system authentication across multiple instances
+                </p>
               </div>
             </div>
           </div>
