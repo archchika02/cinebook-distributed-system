@@ -1,5 +1,6 @@
+// client/src/pages/SeatSelection.jsx
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../utils/auth';
 import SeatGrid from '../components/SeatGrid';
 import BookingSummary from '../components/BookingSummary';
@@ -7,8 +8,21 @@ import toast from 'react-hot-toast';
 
 const SeatSelection = () => {
   const { showId } = useParams();
+  const location = useLocation();
   const { user } = useAuth();
   const navigate = useNavigate();
+  
+  // Get data passed from Shows page
+  const { 
+    movieId,
+    movieTitle,
+    theatre,
+    date,
+    time,
+    format,
+    price,
+    city 
+  } = location.state || {};
   
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [seatStatus, setSeatStatus] = useState({});
@@ -17,66 +31,92 @@ const SeatSelection = () => {
   const [movie, setMovie] = useState(null);
   const [showtime, setShowtime] = useState(null);
 
+  // Generate unique key for storing seats in localStorage per movie+showtime
+  const seatKey = `seats_${movieId || showId}_${date}_${time}`;
+
   useEffect(() => {
     if (!user) {
       navigate('/login');
       return;
     }
-    fetchShowDetails();
-    startSeatStatusPolling();
     
+    // If no data passed, redirect back
+    if (!movieTitle || !theatre) {
+      navigate('/shows');
+      return;
+    }
+
+    // Check if showtime is in the past
+    const showDateTime = new Date(`${date} ${time}`);
+    const now = new Date();
+    if (showDateTime < now) {
+      toast.error('This show has already started or finished.');
+      navigate('/shows');
+      return;
+    }
+    
+    fetchShowDetails();
+
+    // Listen to localStorage changes for cross-tab seat hold sync
+    const handleStorageChange = (event) => {
+      if (event.key === seatKey && event.newValue) {
+        setSeatStatus(JSON.parse(event.newValue));
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+
     return () => {
-      // Clean up seat holds when leaving
       if (selectedSeats.length > 0) {
         releaseSeatHolds();
       }
+      window.removeEventListener('storage', handleStorageChange);
     };
   }, []);
 
-  const fetchShowDetails = async () => {
+  const fetchShowDetails = () => {
     try {
-      // Mock data
-      const mockMovie = {
-        id: 1,
-        title: "Interstellar",
-        description: "A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival.",
+      // Movie data
+      const movieData = {
+        id: movieId || showId,
+        title: movieTitle || "Interstellar",
+        description: "A team of explorers travel through a wormhole in space.",
         duration: 169,
         rating: "PG-13",
         genre: "Sci-Fi, Adventure",
         language: "English",
-        price: 350,
-        posterUrl: "https://via.placeholder.com/300x450/0d6efd/FFFFFF?text=Interstellar"
+        price: price || 350,
+        posterUrl: `https://via.placeholder.com/300x450/0d6efd/FFFFFF?text=${encodeURIComponent(movieTitle || "Movie")}`
       };
       
-      const mockShowtime = {
+      const showtimeData = {
         id: showId,
-        startTime: new Date(Date.now() + 86400000),
-        theater: "Screen 1",
-        availableSeats: 45
+        startTime: new Date(`${date} ${time}`),
+        theater: theatre,
+        format: format,
+        city: city
       };
       
-      setMovie(mockMovie);
-      setShowtime(mockShowtime);
-      
-      // Simulate initial seat status
-      const initialStatus = {};
-      const rows = 8;
-      const cols = 10;
-      for (let row = 0; row < rows; row++) {
-        for (let col = 0; col < cols; col++) {
-          const seatId = `${String.fromCharCode(65 + row)}${col + 1}`;
-          // Randomly mark some seats as booked or on hold
-          const rand = Math.random();
-          if (rand < 0.3) {
-            initialStatus[seatId] = 'booked';
-          } else if (rand < 0.4) {
-            initialStatus[seatId] = 'hold';
-          } else {
-            initialStatus[seatId] = 'available';
+      setMovie(movieData);
+      setShowtime(showtimeData);
+
+      // Load seat status from localStorage if exists
+      const savedSeats = localStorage.getItem(seatKey);
+      if (savedSeats) {
+        setSeatStatus(JSON.parse(savedSeats));
+      } else {
+        // Initialize seat status randomly
+        const initialStatus = {};
+        const rows = 8;
+        const cols = 10;
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            const seatId = `${String.fromCharCode(65 + row)}${col + 1}`;
+            initialStatus[seatId] = Math.random() < 0.3 ? 'booked' : 'available';
           }
         }
+        setSeatStatus(initialStatus);
+        localStorage.setItem(seatKey, JSON.stringify(initialStatus));
       }
-      setSeatStatus(initialStatus);
       
     } catch (error) {
       toast.error('Failed to load show details');
@@ -85,68 +125,55 @@ const SeatSelection = () => {
     }
   };
 
-  const startSeatStatusPolling = () => {
-    // Poll seat status every 5 seconds
-    const interval = setInterval(async () => {
-      try {
-        // Simulate seat status updates
-        const updatedStatus = { ...seatStatus };
-        Object.keys(updatedStatus).forEach(seatId => {
-          if (updatedStatus[seatId] === 'hold' && Math.random() < 0.1) {
-            updatedStatus[seatId] = 'available'; // Simulate hold expiration
-          }
-        });
-        setSeatStatus(updatedStatus);
-      } catch (error) {
-        console.error('Error polling seat status:', error);
-      }
-    }, 5000);
+  const handleSeatSelect = (seatId) => {
+    const currentStatus = seatStatus[seatId];
     
-    return () => clearInterval(interval);
-  };
+    if (currentStatus === 'booked') {
+      toast.error(`Seat ${seatId} is already booked`);
+      return;
+    }
+    
+    let updatedStatus = { ...seatStatus };
+    let updatedSelected = [...selectedSeats];
 
-  const handleSeatSelect = async (seatId) => {
     if (selectedSeats.includes(seatId)) {
       // Deselect seat
-      setSelectedSeats(prev => prev.filter(id => id !== seatId));
-      // Release hold on backend
-      await releaseSeatHold(seatId);
+      updatedSelected = updatedSelected.filter(id => id !== seatId);
+      updatedStatus[seatId] = 'available';
     } else {
-      // Select seat
-      setSelectedSeats(prev => [...prev, seatId]);
-      // Put hold on backend
-      await placeSeatHold(seatId);
-    }
-  };
-
-  const placeSeatHold = async (seatId) => {
-    try {
-      // Simulate API call to place hold
+      // Select seat - put on hold
+      updatedSelected.push(seatId);
+      updatedStatus[seatId] = 'hold';
       toast.success(`Seat ${seatId} held for 2 minutes`);
-      setSeatStatus(prev => ({ ...prev, [seatId]: 'hold' }));
-    } catch (error) {
-      toast.error(`Failed to hold seat ${seatId}`);
+
+      // Auto-release hold after 2 minutes
+      setTimeout(() => {
+        setSeatStatus(prev => {
+          if (prev[seatId] === 'hold' && !updatedSelected.includes(seatId)) {
+            const newStatus = { ...prev, [seatId]: 'available' };
+            localStorage.setItem(seatKey, JSON.stringify(newStatus));
+            return newStatus;
+          }
+          return prev;
+        });
+      }, 120000);
     }
+
+    setSelectedSeats(updatedSelected);
+    setSeatStatus(updatedStatus);
+    localStorage.setItem(seatKey, JSON.stringify(updatedStatus));
   };
 
-  const releaseSeatHold = async (seatId) => {
-    try {
-      // Simulate API call to release hold
-      setSeatStatus(prev => ({ ...prev, [seatId]: 'available' }));
-    } catch (error) {
-      console.error('Error releasing seat hold:', error);
-    }
-  };
-
-  const releaseSeatHolds = async () => {
-    try {
-      // Release all selected seats
-      selectedSeats.forEach(seatId => {
-        releaseSeatHold(seatId);
-      });
-    } catch (error) {
-      console.error('Error releasing seat holds:', error);
-    }
+  const releaseSeatHolds = () => {
+    const updatedStatus = { ...seatStatus };
+    selectedSeats.forEach(seatId => {
+      if (updatedStatus[seatId] === 'hold') {
+        updatedStatus[seatId] = 'available';
+      }
+    });
+    setSeatStatus(updatedStatus);
+    localStorage.setItem(seatKey, JSON.stringify(updatedStatus));
+    setSelectedSeats([]);
   };
 
   const handleConfirmBooking = async () => {
@@ -156,15 +183,36 @@ const SeatSelection = () => {
     }
 
     setConfirming(true);
+    
     try {
-      // Simulate API call for booking
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Mock API call
+      await new Promise(resolve => setTimeout(resolve, 1500));
       
-      // Generate a mock booking ID
-      const bookingId = `BK${Date.now()}`;
+      // Create booking data
+      const bookingData = {
+        bookingId: `BK${Date.now()}`,
+        movie: movie,
+        showtime: showtime,
+        seats: selectedSeats,
+        totalAmount: (movie.price * selectedSeats.length) + 20,
+        bookingTime: new Date(),
+        user: user
+      };
       
-      toast.success('Booking confirmed!');
-      navigate(`/booking/${bookingId}/confirm`);
+      // Mark seats as booked
+      const updatedStatus = { ...seatStatus };
+      selectedSeats.forEach(seatId => {
+        updatedStatus[seatId] = 'booked';
+      });
+      setSeatStatus(updatedStatus);
+      localStorage.setItem(seatKey, JSON.stringify(updatedStatus));
+      setSelectedSeats([]);
+
+      // Navigate to confirmation with all data
+      navigate(`/booking/${bookingData.bookingId}/confirm`, {
+        state: bookingData
+      });
+      
     } catch (error) {
       toast.error('Booking failed. Please try again.');
     } finally {
@@ -175,7 +223,7 @@ const SeatSelection = () => {
   if (loading) {
     return (
       <div className="container py-5 text-center">
-        <div className="spinner-border text-primary" role="status" style={{ width: '3rem', height: '3rem' }}>
+        <div className="spinner-border text-primary" role="status">
           <span className="visually-hidden">Loading...</span>
         </div>
         <p className="mt-3 text-muted">Loading seat layout...</p>
@@ -185,7 +233,7 @@ const SeatSelection = () => {
 
   return (
     <div className="container py-4 fade-in">
-      {/* Header */}
+      {/* Header with show details */}
       <div className="mb-4">
         <button
           onClick={() => navigate('/shows')}
@@ -196,42 +244,40 @@ const SeatSelection = () => {
         </button>
         
         <h1 className="fw-bold">
-          Select Your Seats for <span className="text-primary">{movie?.title}</span>
+          Select Seats for <span className="text-primary">{movie.title}</span>
         </h1>
+        
         <div className="d-flex flex-wrap gap-3 mt-2">
           <div className="d-flex align-items-center">
             <i className="bi bi-geo-alt text-muted me-2"></i>
-            <span className="fw-bold">Theater:</span> {showtime?.theater}
+            <span className="fw-bold">Theater:</span> {showtime.theater}
+          </div>
+          <div className="d-flex align-items-center">
+            <i className="bi bi-calendar3 text-muted me-2"></i>
+            <span className="fw-bold">Date:</span> {date}
           </div>
           <div className="d-flex align-items-center">
             <i className="bi bi-clock text-muted me-2"></i>
-            <span className="fw-bold">Time:</span>{' '}
-            {showtime?.startTime?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            <span className="fw-bold">Time:</span> {time}
           </div>
+          {showtime.format && (
+            <div className="d-flex align-items-center">
+              <span className="badge bg-info">{showtime.format}</span>
+            </div>
+          )}
         </div>
       </div>
 
       <div className="row g-4">
-        {/* Seat Selection Area */}
+        {/* Seat Selection */}
         <div className="col-lg-8">
           <div className="card">
-            <div className="card-header bg-white d-flex justify-content-between align-items-center">
+            <div className="card-header bg-white">
               <h5 className="fw-bold mb-0">
                 <i className="bi bi-grid-3x3-gap me-2"></i>
                 Select Seats
               </h5>
-              <div className="d-flex gap-3">
-                <span className="badge bg-primary">
-                  <i className="bi bi-server me-1"></i>
-                  Server: localhost:3001
-                </span>
-                <span className="badge bg-warning">
-                  <i className="bi bi-lock me-1"></i>
-                  Auto-lock: 2 min
-                </span>
-              </div>
             </div>
-            
             <div className="card-body">
               <SeatGrid
                 rows={8}
@@ -240,22 +286,6 @@ const SeatSelection = () => {
                 onSeatSelect={handleSeatSelect}
                 seatStatus={seatStatus}
               />
-              
-              {/* Demo Instructions */}
-              <div className="card mt-4 bg-light">
-                <div className="card-body">
-                  <h6 className="fw-bold mb-3">
-                    <i className="bi bi-cpu me-2"></i>
-                    Distributed System Demo
-                  </h6>
-                  <ol className="mb-0">
-                    <li className="mb-2">Select some seats (they will be locked for 2 minutes)</li>
-                    <li className="mb-2">Open another browser and try to select the same seats</li>
-                    <li className="mb-2">Kill server on port 3001 during booking process</li>
-                    <li>Observe automatic failover to port 3002</li>
-                  </ol>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -272,78 +302,6 @@ const SeatSelection = () => {
               loading={confirming}
             />
           )}
-        </div>
-      </div>
-
-      {/* System Architecture Info */}
-      <div className="card bg-dark text-white mt-4">
-        <div className="card-body">
-          <h5 className="card-title fw-bold mb-4">
-            <i className="bi bi-diagram-3 me-2"></i>
-            Distributed Architecture in Action
-          </h5>
-          <div className="row g-4">
-            <div className="col-md-4">
-              <div className="p-3 bg-dark bg-opacity-50 rounded">
-                <h6 className="fw-bold mb-2">Concurrency Control</h6>
-                <p className="small text-white-50 mb-0">
-                  Distributed locking prevents multiple users from booking the same seat simultaneously
-                </p>
-              </div>
-            </div>
-            <div className="col-md-4">
-              <div className="p-3 bg-dark bg-opacity-50 rounded">
-                <h6 className="fw-bold mb-2">High Availability</h6>
-                <p className="small text-white-50 mb-0">
-                  NGINX load balancer distributes requests across multiple backend instances
-                </p>
-              </div>
-            </div>
-            <div className="col-md-4">
-              <div className="p-3 bg-dark bg-opacity-50 rounded">
-                <h6 className="fw-bold mb-2">Fault Tolerance</h6>
-                <p className="small text-white-50 mb-0">
-                  Automatic failover to backup server when primary server fails
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Live Server Status */}
-      <div className="card mt-4">
-        <div className="card-body">
-          <h5 className="card-title fw-bold mb-3">
-            <i className="bi bi-activity me-2"></i>
-            Live Server Status
-          </h5>
-          <div className="row g-3">
-            <div className="col-md-6">
-              <div className="d-flex align-items-center justify-content-between p-3 bg-success bg-opacity-10 rounded">
-                <div>
-                  <i className="bi bi-check-circle-fill text-success me-2"></i>
-                  <span className="fw-bold">Primary Server</span>
-                </div>
-                <div className="text-end">
-                  <div className="fw-bold">localhost:3001</div>
-                  <small className="text-success">Active</small>
-                </div>
-              </div>
-            </div>
-            <div className="col-md-6">
-              <div className="d-flex align-items-center justify-content-between p-3 bg-success bg-opacity-10 rounded">
-                <div>
-                  <i className="bi bi-check-circle-fill text-success me-2"></i>
-                  <span className="fw-bold">Backup Server</span>
-                </div>
-                <div className="text-end">
-                  <div className="fw-bold">localhost:3002</div>
-                  <small className="text-success">Standby</small>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>

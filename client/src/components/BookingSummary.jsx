@@ -57,7 +57,7 @@ const BookingSummary = ({
             {selectedSeats.map((seat) => (
               <span
                 key={seat}
-                className="badge bg-primary bg-opacity-10 text-primary fs-6 py-2 px-3"
+                className="badge bg-primary bg-opacity-10 text-white fs-6 py-2 px-3"
               >
                 {seat}
               </span>
@@ -73,7 +73,7 @@ const BookingSummary = ({
         <div className="mb-4">
           <div className="d-flex justify-content-between mb-2">
             <span className="text-muted">Price per seat:</span>
-            <span className="fw-bold">₹{pricePerSeat}</span>
+            <span className="fw-bold">Rs. {pricePerSeat}</span>
           </div>
           <div className="d-flex justify-content-between mb-2">
             <span className="text-muted">Number of seats:</span>
@@ -82,17 +82,17 @@ const BookingSummary = ({
           {selectedSeats.length > 1 && (
             <div className="d-flex justify-content-between mb-2">
               <span className="text-muted">Subtotal:</span>
-              <span className="fw-bold">₹{selectedSeats.length * pricePerSeat}</span>
+              <span className="fw-bold">Rs. {selectedSeats.length * pricePerSeat}</span>
             </div>
           )}
           <div className="d-flex justify-content-between mb-2">
             <span className="text-muted">Booking Fee:</span>
-            <span className="fw-bold">₹20</span>
+            <span className="fw-bold">Rs. 20</span>
           </div>
           <hr />
           <div className="d-flex justify-content-between fs-5 fw-bold">
             <span>Total Amount:</span>
-            <span className="text-primary">₹{totalPrice + 20}</span>
+            <span className="text-primary">Rs. {totalPrice + 20}</span>
           </div>
         </div>
 
@@ -120,7 +120,7 @@ const BookingSummary = ({
           ) : (
             <>
               <i className="bi bi-lock-fill me-2"></i>
-              Confirm Booking - ₹{totalPrice + 20}
+              Confirm Booking - Rs. {totalPrice + 20}
             </>
           )}
         </button>

@@ -35,7 +35,7 @@ const Shows = () => {
       const mockMovies = [
         {
           id: 1,
-          title: "පරාශක්ති (Parasakthi)",
+          title: "பராசக்தி (Parasakthi)",
           description: "Classic Tamil drama film now re-released in Sri Lankan theatres. A story of family, tradition, and societal change.",
           duration: "2h 35m",
           rating: "U",
@@ -43,7 +43,7 @@ const Shows = () => {
           language: "Tamil",
           formats: ["2D"],
           imdb: 8.2,
-          posterUrl: "https://images.unsplash.com/photo-1585951237318-9ea5e175b891?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+          posterUrl: require('../assets/images/Para.jpeg'),
           showtimes: [
             { time: "10:30 AM", format: "2D", price: 1000, theatre: "Savoy 3D Cinema" },
             { time: "02:00 PM", format: "2D", price: 1200, theatre: "Majestic Cineplex" },
@@ -61,7 +61,7 @@ const Shows = () => {
           language: "English",
           formats: ["IMAX", "2D"],
           imdb: 8.6,
-          posterUrl: "https://images.unsplash.com/photo-1446776653964-20c1d3a81b06?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+          posterUrl: require('../assets/images/intersteller.jpeg'),
           showtimes: [
             { time: "11:00 AM", format: "2D", price: 1200, theatre: "Savoy 3D Cinema" },
             { time: "03:30 PM", format: "IMAX", price: 1800, theatre: "Majestic Cineplex" },
@@ -79,7 +79,7 @@ const Shows = () => {
           language: "Sinhala",
           formats: ["2D"],
           imdb: 8.1,
-          posterUrl: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+          posterUrl: require('../assets/images/gam.jpeg'),
           showtimes: [
             { time: "10:00 AM", format: "2D", price: 800, theatre: "Kandy Cineplex" },
             { time: "01:45 PM", format: "2D", price: 800, theatre: "Galle Cinema" },
@@ -97,7 +97,7 @@ const Shows = () => {
           language: "English",
           formats: ["IMAX", "3D", "2D"],
           imdb: 8.7,
-          posterUrl: "https://images.unsplash.com/photo-1534447677768-be436bb09401?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+          posterUrl: require('../assets/images/dune.jpeg'),
           showtimes: [
             { time: "12:15 PM", format: "3D", price: 1600, theatre: "Savoy 3D Cinema" },
             { time: "04:00 PM", format: "IMAX", price: 2000, theatre: "Majestic Cineplex" },
@@ -115,13 +115,27 @@ const Shows = () => {
     }
   };
 
-  const handleBookNow = (movieId, showtime) => {
-    if (!user) {
-      navigate('/login');
-      return;
+// client/src/pages/Shows.jsx - Update the handleBookNow function
+const handleBookNow = (movie, showtime) => {
+  if (!user) {
+    navigate('/login');
+    return;
+  }
+  
+  // Pass all necessary data via URL params or state
+  navigate(`/shows/${movie.id}/seats`, {
+    state: {
+      movieId: movie.id,
+      movieTitle: movie.title,
+      theatre: showtime.theatre,
+      date: selectedDate,
+      time: showtime.time,
+      format: showtime.format,
+      price: showtime.price,
+      city: selectedCity
     }
-    navigate(`/shows/${movieId}/seats`);
-  };
+  });
+};
 
   const formatDate = (dateStr) => {
     const date = new Date(dateStr);
@@ -274,7 +288,7 @@ const Shows = () => {
                           {movie.showtimes.map((showtime, idx) => (
                             <div key={idx} className="col-6 col-sm-4 col-md-3">
                               <button
-                                onClick={() => handleBookNow(movie.id, showtime)}
+                                onClick={() => handleBookNow(movie, showtime)}
                                 className="btn btn-outline-primary w-100 py-2 text-start"
                               >
                                 <div className="fw-bold">{showtime.time}</div>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 
 const SeatGrid = ({ rows = 8, cols = 10, selectedSeats = [], onSeatSelect, seatStatus }) => {
+
   const [seats, setSeats] = useState([]);
 
   useEffect(() => {
@@ -44,20 +45,23 @@ const SeatGrid = ({ rows = 8, cols = 10, selectedSeats = [], onSeatSelect, seatS
       {/* Seat Grid */}
       <div className="mb-4">
         {seats.map((rowSeats, rowIndex) => (
-          <div key={rowIndex} className="d-flex justify-content-center align-items-center mb-2">
+          <div key={rowIndex} className="d-flex justify-content-center align-items-center mb-2 position-relative">
             <div className="fw-bold text-primary me-3" style={{ width: '30px' }}>
               {String.fromCharCode(65 + rowIndex)}
             </div>
             <div className="d-flex gap-2">
               {rowSeats.map((seat) => {
                 const isSelected = selectedSeats.includes(seat.id);
+                const seatLabel = seat.status && typeof seat.status === 'string' 
+                  ? seat.status.charAt(0).toUpperCase() + seat.status.slice(1) 
+                  : 'Unknown';
                 return (
                   <button
                     key={seat.id}
                     onClick={() => handleSeatClick(seat)}
                     disabled={seat.status === 'booked'}
                     className={`seat ${getSeatClass(seat.status, isSelected)}`}
-                    title={`${seat.id} - ${seat.status.charAt(0).toUpperCase() + seat.status.slice(1)}`}
+                    title={`${seat.id} - ${seatLabel}`}
                   >
                     {seat.number}
                     {isSelected && (
@@ -95,21 +99,6 @@ const SeatGrid = ({ rows = 8, cols = 10, selectedSeats = [], onSeatSelect, seatS
           <div className="d-flex align-items-center">
             <div className="seat hold me-2"></div>
             <small className="text-muted">Hold (2 min)</small>
-          </div>
-        </div>
-      </div>
-
-      {/* Instructions */}
-      <div className="alert alert-info">
-        <div className="d-flex">
-          <i className="bi bi-info-circle-fill me-2 fs-5"></i>
-          <div>
-            <h6 className="fw-bold">Distributed System Features</h6>
-            <ul className="mb-0 ps-3 small">
-              <li>Seats are locked for 2 minutes when selected to prevent double-booking</li>
-              <li>Automatic failover to backup server if primary fails</li>
-              <li>Real-time seat status updates across multiple instances</li>
-            </ul>
           </div>
         </div>
       </div>

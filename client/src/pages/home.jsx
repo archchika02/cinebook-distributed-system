@@ -34,7 +34,7 @@ const Home = () => {
       const trending = [
         {
           id: 1,
-          title: "පරාශක්ති (Parasakthi)",
+          title: "பராசக்தி (Parasakthi)",
           genre: "Drama, Family",
           duration: "2h 35m",
           rating: "U",
@@ -42,7 +42,7 @@ const Home = () => {
           formats: ["2D"],
           imdb: 8.2,
           price: 1200,
-          posterUrl: "https://images.unsplash.com/photo-1585951237318-9ea5e175b891?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+          posterUrl: require('../assets/images/Para.jpeg'),
           description: "A classic Tamil drama film now re-released in theatres"
         },
         {
@@ -55,7 +55,7 @@ const Home = () => {
           formats: ["IMAX", "2D"],
           imdb: 8.6,
           price: 1500,
-          posterUrl: "https://images.unsplash.com/photo-1446776653964-20c1d3a81b06?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+          posterUrl: require('../assets/images/intersteller.jpeg'),
           description: "Re-release of Christopher Nolan's epic space exploration film"
         },
         {
@@ -68,7 +68,7 @@ const Home = () => {
           formats: ["2D"],
           imdb: 8.1,
           price: 1000,
-          posterUrl: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+          posterUrl: require('../assets/images/gam.jpeg'),
           description: "Classic Sinhala film based on Martin Wickramasinghe's novel"
         },
         {
@@ -81,7 +81,7 @@ const Home = () => {
           formats: ["IMAX", "3D"],
           imdb: 8.7,
           price: 1800,
-          posterUrl: "https://images.unsplash.com/photo-1534447677768-be436bb09401?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+          posterUrl: require('../assets/images/dune.jpeg'),
           description: "The epic continuation of the Dune saga"
         }
       ];
@@ -90,12 +90,12 @@ const Home = () => {
       const upcoming = [
         {
           id: 5,
-          title: "ජන නායක (Jana Nayagan)",
+          title: "ஜனநாயகன் (Jana Nayagan)",
           genre: "Drama, Political",
           duration: "2h 30m",
           releaseDate: "15 March 2024",
-          language: "Sinhala",
-          posterUrl: "https://images.unsplash.com/photo-1518676590629-3dcbd9c5a5c9?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+          language: "Tamil",
+          posterUrl: require('../assets/images/jana.jpeg'),
           description: "Upcoming Sinhala political drama film"
         },
         {
@@ -105,7 +105,7 @@ const Home = () => {
           duration: "3h 10m",
           releaseDate: "20 Dec 2024",
           language: "English",
-          posterUrl: "https://images.unsplash.com/photo-1489599809516-9827b6d1cf13?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80",
+          posterUrl: require('../assets/images/avatar3.jpeg'),
           description: "The next chapter in the Avatar saga"
         }
       ];
