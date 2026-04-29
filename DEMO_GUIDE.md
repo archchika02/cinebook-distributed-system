@@ -81,6 +81,6 @@ cd cinebook-distributed-system-integration-test
 
 ---
 
-## 🎥 Demo Video 
+## 🎥 Demo Video (Click the video to watch)
 
 [![Demo Video](https://img.youtube.com/vi/ONe85SKjPSg/0.jpg)](https://www.youtube.com/watch?v=ONe85SKjPSg)
